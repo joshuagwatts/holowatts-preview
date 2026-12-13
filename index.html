@@ -103,6 +103,33 @@
       .socials { display: flex; flex-wrap: wrap; gap: 1.25rem; font-size: 0.875rem; font-weight: 600; }
       .socials a { display: flex; min-height: 2.5rem; align-items: center; color: #fff; text-decoration: none; text-underline-offset: 4px; }
       .socials a:hover { text-decoration: underline; }
+      .footer-legal { margin: 0 auto; max-width: 72rem; padding: 0 1rem 2.5rem; }
+      .legal-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 0.35rem; row-gap: 0.25rem; text-align: center; }
+      .legal-links button { min-height: 2.5rem; padding: 0 0.25rem; font-size: 0.95rem; color: var(--dim); text-decoration: underline; text-underline-offset: 4px; }
+      .legal-links button:hover { color: #fff; }
+      .legal-links .dot-sep { color: #525252; font-size: 0.8rem; user-select: none; }
+      .business-line { margin: 0.75rem 0 0; text-align: center; font-size: 0.95rem; line-height: 1.6; color: var(--dim); }
+      .legal-body { max-width: 44rem; }
+      .legal-body h3 { margin: 2rem 0 0; font-size: 1.125rem; font-weight: 700; color: #fff; }
+      .legal-body h3:first-of-type { margin-top: 1.5rem; }
+      .legal-body p { margin: 0.6rem 0 0; line-height: 1.7; color: var(--dim); }
+      .legal-body ul { margin: 0.6rem 0 0; padding-left: 1.25rem; line-height: 1.7; color: var(--dim); }
+      .legal-body li { margin-top: 0.35rem; }
+      .legal-body a { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+      .legal-body strong { color: #fff; }
+      .embed-blocked { aspect-ratio: 16/9; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; border-radius: 0.75rem; border: 1px dashed #3f3f3f; background: var(--surface-2); padding: 1.5rem; text-align: center; }
+      .embed-blocked p { margin: 0; max-width: 26rem; font-size: 0.875rem; line-height: 1.6; color: var(--dim); }
+      .embed-blocked .eb-title { font-size: 1rem; font-weight: 700; color: #fff; }
+      .embed-blocked .eb-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+      .cookie-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid var(--border); }
+      .cookie-row .cr-name { font-weight: 700; color: #fff; font-size: 0.95rem; }
+      .cookie-row .cr-desc { margin: 0.35rem 0 0; font-size: 0.85rem; line-height: 1.6; color: var(--dim); }
+      .toggle { position: relative; width: 3.25rem; height: 1.875rem; flex-shrink: 0; border-radius: 999px; background: #333; transition: background-color 0.15s ease; padding: 0; }
+      .toggle .knob { position: absolute; top: 0.1875rem; left: 0.1875rem; width: 1.5rem; height: 1.5rem; border-radius: 999px; background: #a3a3a3; transition: left 0.15s ease, background-color 0.15s ease; }
+      .toggle[aria-checked="true"] { background: var(--cyan); }
+      .toggle[aria-checked="true"] .knob { left: 1.5625rem; background: #000; }
+      .toggle:disabled { opacity: 0.65; cursor: not-allowed; }
+      .cookie-state { display: block; margin-top: 0.35rem; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: var(--dim); text-align: right; }
 
       /* ---------- shared bits ---------- */
       .btn-white {
@@ -588,6 +615,19 @@
           <a href="https://www.x.com/joshuagwatts" target="_blank" rel="noreferrer">X</a>
         </div>
       </div>
+      <div class="footer-legal">
+        <nav class="legal-links" aria-label="Legal and support">
+          <button type="button" data-go="legal-privacy">Privacy policy</button><span class="dot-sep" aria-hidden="true">·</span>
+          <button type="button" data-go="legal-cookies">Cookie policy</button><span class="dot-sep" aria-hidden="true">·</span>
+          <button type="button" data-cookie-settings>Cookie settings</button><span class="dot-sep" aria-hidden="true">·</span>
+          <button type="button" data-go="legal-returns">Return policy</button><span class="dot-sep" aria-hidden="true">·</span>
+          <button type="button" data-go="legal-terms">Terms of service</button><span class="dot-sep" aria-hidden="true">·</span>
+          <button type="button" data-go="legal-payouts">Payouts info</button><span class="dot-sep" aria-hidden="true">·</span>
+          <button type="button" data-go="legal-accessibility">Accessibility</button><span class="dot-sep" aria-hidden="true">·</span>
+          <button type="button" data-go="legal-support">Support</button>
+        </nav>
+        <p class="business-line">holowatts.com is run by Joshua Watts, Oklahoma City, OK, USA</p>
+      </div>
     </footer>
 
     <!-- ===== Auth modal (preview: accounts open at launch) ===== -->
@@ -598,6 +638,11 @@
     <!-- ===== Artwork modal ===== -->
     <div class="modal-back" id="art-modal" role="dialog" aria-modal="true" aria-label="Artwork">
       <div class="modal-card wide" id="art-card"></div>
+    </div>
+
+    <!-- ===== Cookie settings modal ===== -->
+    <div class="modal-back" id="cookie-modal" role="dialog" aria-modal="true" aria-label="Cookie settings">
+      <div class="modal-card" id="cookie-card"></div>
     </div>
 
     <script>
@@ -3294,6 +3339,47 @@ __ue(() => {
         { id: "queue", label: "Queue Room", icon: "listMusic", blurb: "One shared queue — everybody hears the same thing." },
         { id: "lounge", label: "Avatar Lounge", icon: "gamepad", blurb: "VRM avatars, VRChat and the games." },
       ];
+      // ---------- cookie preferences (client-side only) ----------
+      const COOKIE_PREFS_KEY = "holowatts-cookie-prefs";
+      function getCookiePrefs() {
+        let saved = {};
+        try { saved = JSON.parse(window.localStorage.getItem(COOKIE_PREFS_KEY) || "{}") || {}; } catch (e) { saved = {}; }
+        return {
+          essential: true,
+          preferences: saved.preferences !== false,
+          media: saved.media !== false,
+        };
+      }
+      function saveCookiePrefs(prefs) {
+        try { window.localStorage.setItem(COOKIE_PREFS_KEY, JSON.stringify({ preferences: !!prefs.preferences, media: !!prefs.media })); } catch (e) {}
+      }
+      function mediaAllowed() { return getCookiePrefs().media; }
+      function mediaBlockedHTML(title) {
+        return (
+          '<div class="embed-blocked" role="note"><p class="eb-title">Third-party media is off</p>' +
+          "<p>You turned off YouTube and Vimeo embeds in Cookie settings, so &ldquo;" + esc(title || "this video") + "&rdquo; isn't loaded. Nothing from those services loads while this is off.</p>" +
+          '<div class="eb-btns"><button type="button" class="btn-white sm" data-cookie-enable>Turn on third-party media</button>' +
+          '<button type="button" class="btn-outline sm" data-cookie-settings>Cookie settings</button></div></div>'
+        );
+      }
+      function renderCookieSettings() {
+        const prefs = getCookiePrefs();
+        const row = (key, name, desc, on, locked) =>
+          '<div class="cookie-row"><div><span class="cr-name">' + name + '</span><p class="cr-desc">' + desc + "</p></div>" +
+          '<div><button type="button" class="toggle" role="switch" data-cookie-toggle="' + key + '" aria-checked="' + on + '" aria-label="' + name + '"' + (locked ? " disabled" : "") + '><span class="knob"></span></button>' +
+          '<span class="cookie-state">' + (locked ? "Always on" : on ? "On" : "Off") + "</span></div></div>";
+        document.getElementById("cookie-card").innerHTML =
+          '<div class="modal-head"><h3>Cookie settings</h3>' +
+          '<button type="button" class="modal-x" data-close-cookie aria-label="Close cookie settings">' + I.x + "</button></div>" +
+          '<p class="modal-sub">Your choices save in this browser only. Turn third-party media off and the Theatre Room and Queue Room stop loading YouTube and Vimeo players. See the <button type="button" data-go="legal-cookies" style="min-height:0;padding:0;color:#fff;text-decoration:underline;text-underline-offset:4px;font-size:inherit">Cookie policy</button> for the plain-English version.</p>' +
+          row("essential", "Essential", "The basics the site needs to work — security, load balancing, and remembering choices like these settings. These can't be turned off.", true, true) +
+          row("preferences", "Preferences", "Remembers how you like the site — your cookie choices and display preferences — so you don't set them again on every visit.", prefs.preferences, false) +
+          row("media", "Third-party media", "YouTube and Vimeo players embedded in the World (Theatre Room and Queue Room). When this is on, those services can set their own cookies. When it's off, the players don't load at all.", prefs.media, false) +
+          '<p class="fine-print" style="margin-top:1rem">Changes take effect right away.</p>';
+      }
+      function openCookieSettings() { renderCookieSettings(); document.getElementById("cookie-modal").classList.add("open"); }
+      function closeCookieSettings() { document.getElementById("cookie-modal").classList.remove("open"); }
+
       function youtubeId(url) {
         const w = url.match(/[?&]v=([\w-]{6,})/); if (w) return w[1];
         const s = url.match(/youtu\.be\/([\w-]{6,})/); if (s) return s[1];
@@ -3331,7 +3417,9 @@ __ue(() => {
           const cur = SCREENINGS[theatrePlaying] || SCREENINGS[0];
           return (
             '<section aria-label="Theatre room"><h3 class="kicker room-title" style="margin-bottom:1rem">The Theatre Room</h3>' +
-            '<div class="screen-frame"><iframe src="' + esc(cur.embed) + '" title="' + esc(cur.title) + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>' +
+            (mediaAllowed()
+              ? '<div class="screen-frame"><iframe src="' + esc(cur.embed) + '" title="' + esc(cur.title) + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>'
+              : mediaBlockedHTML(cur.title)) +
             '<p class="screen-title">' + esc(cur.title) + "</p>" +
             '<div class="screenings">' +
             SCREENINGS.map((s, i) =>
@@ -3347,7 +3435,9 @@ __ue(() => {
           return (
             '<section aria-label="Queue room"><h3 class="kicker room-title" style="margin-bottom:0.5rem">The Queue Room</h3>' +
             '<p style="margin:0 0 1rem;max-width:36rem;font-size:0.875rem;color:var(--dim);line-height:1.6">The jukebox from Cue Room, living here now: anyone can add a track, the room plays them in order, everybody hears the same thing at the same time.</p>' +
-            (now && nowId
+            (now && nowId && !mediaAllowed()
+              ? '<div style="margin-bottom:1rem">' + mediaBlockedHTML(now.title) + "</div>"
+              : now && nowId
               ? '<div class="screen-frame" style="margin-bottom:1rem"><iframe src="https://www.youtube.com/embed/' + nowId + '" title="Now playing: ' + esc(now.title) + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>'
               : "") +
             (now
@@ -3397,7 +3487,118 @@ __ue(() => {
         );
       }
 
-      const VIEWS = { home: homeHTML, shop: shopHTML, portfolio: portfolioHTML, specializations: specializationsHTML, learn: learnHTML, world: worldHTML };
+      // ---------- legal & support pages ----------
+      function legalPage(kicker, title, lede, body) {
+        return (
+          '<div class="view"><div class="legal-body"><p class="kicker page-kicker">' + esc(kicker) + '</p>' +
+          '<h2 class="page-title">' + esc(title) + '</h2>' +
+          '<p class="page-lede">' + lede + '</p>' +
+          '<p style="margin:0.75rem 0 0;font-size:0.8rem;color:var(--dim)">Last updated: December 13, 2026</p>' +
+          body + "</div></div>"
+        );
+      }
+      function legalPrivacyHTML() {
+        return legalPage("Holowatts", "Privacy policy",
+          "Plain language, no fine-print games. Holowatts is run by Joshua Watts in Oklahoma City, OK, USA. This page says what information the site collects, why, and who else touches it.",
+          "<h3>What I collect</h3>" +
+          "<ul><li><strong>When you ask me something</strong> — the booking questionnaire, inquiry and sign-up forms ask for your name, email, and the details of what you need. I use that to reply and to do the work. Nothing more.</li>" +
+          "<li><strong>When you buy something</strong> — payments run through <strong>Stripe</strong> (art downloads and services) and <strong>Gumroad</strong> (tools). They collect your payment details and the email your download goes to. Your card number goes to them, never to me, and I don't store it.</li>" +
+          "<li><strong>On this device</strong> — your cookie choices are saved in your own browser so the site remembers them. That's it for stored preferences.</li>" +
+          "<li><strong>Embedded players</strong> — if third-party media is on in Cookie settings, YouTube and Vimeo players in the World can collect data under their own privacy policies. Turn media off and those players don't load at all.</li></ul>" +
+          "<h3>What I don't do</h3>" +
+          "<p>I don't sell your information. I don't share it with advertisers. The only services that see your details are the ones needed to take payment, deliver a download, or reply to you.</p>" +
+          "<h3>How long I keep it</h3>" +
+          "<p>Inquiry and order emails stay in my inbox so I can support past work and handle refunds or re-delivery. Want something deleted? Email <a href=\"mailto:joshuagwatts@gmail.com\">joshuagwatts@gmail.com</a> and I'll remove what I can — order records Stripe or Gumroad must keep for tax and fraud rules stay with them.</p>" +
+          "<h3>Questions</h3>" +
+          "<p>Anything about your information: <a href=\"mailto:joshuagwatts@gmail.com\">joshuagwatts@gmail.com</a> or (405) 200-7594.</p>");
+      }
+      function legalCookiesHTML() {
+        return legalPage("Holowatts", "Cookie policy",
+          "What cookies and browser storage this site uses, in three buckets. You control two of them.",
+          "<h3>Essential — always on</h3>" +
+          "<p>The basics the site needs to function, including remembering the choices you make on this very page. These don't track you across other sites and can't be switched off.</p>" +
+          "<h3>Preferences — your choice</h3>" +
+          "<p>Saves how you like the site — your cookie settings and display preferences — in your browser's local storage, so you don't have to set them again each visit. Stored on your device, not sent anywhere.</p>" +
+          "<h3>Third-party media — your choice</h3>" +
+          "<p>The Theatre Room and Queue Room play videos through YouTube and Vimeo embeds. When third-party media is on, those services load their players and can set their own cookies, governed by their own policies. When it's off, the players are not loaded at all — you'll see a note where the video would be, with a button to turn media back on.</p>" +
+          "<h3>Changing your mind</h3>" +
+          "<p>Open <button type=\"button\" data-cookie-settings style=\"min-height:0;padding:0;color:#fff;text-decoration:underline;text-underline-offset:4px;font-size:inherit\">Cookie settings</button> any time — it's in the footer of every page. Changes apply immediately. Clearing your browser's site data resets everything to the defaults.</p>");
+      }
+      function legalReturnsHTML() {
+        return legalPage("Holowatts", "Return policy",
+          "Most of what Holowatts sells is delivered instantly as a digital download, so returns work differently than shipping a box back. Here's the honest version.",
+          "<h3>Digital downloads (art packs, wallpapers, tools)</h3>" +
+          "<p>Downloads are delivered the moment payment clears, and once a file is downloaded it can't be un-downloaded — so downloads aren't returnable just for a change of mind.</p>" +
+          "<p>That said, if something is actually wrong, I will make it right. Contact Support and I'll fix it, replace it, or refund it — case by case — when:</p>" +
+          "<ul><li>The file is corrupt, broken, or won't open</li><li>You got the wrong product or an incomplete pack</li><li>Your download never arrived</li><li>You were charged twice for the same order</li></ul>" +
+          "<p>Email <a href=\"mailto:joshuagwatts@gmail.com\">joshuagwatts@gmail.com</a> with the email you checked out with and what went wrong. Approved refunds go back to your original payment method through Stripe or Gumroad.</p>" +
+          "<h3>Services and bookings</h3>" +
+          "<p>Services — shows, events, projection mapping, animation, websites, and other booked work — are agreed in writing before work starts, including scope and payment terms. Cancellation and refund terms for a booking are the ones in that written agreement for your job. If I have to cancel work I was booked for, any money you paid for work that wasn't done comes back to you.</p>" +
+          "<h3>Physical items</h3>" +
+          "<p>If a physical item is ever sold through this site and arrives damaged or wrong, contact Support with a photo and I'll replace it or refund it.</p>");
+      }
+      function legalTermsHTML() {
+        return legalPage("Holowatts", "Terms of service",
+          "The deal for using this site, buying downloads, and booking Holowatts — Joshua Watts, Oklahoma City, OK, USA.",
+          "<h3>The site and the work</h3>" +
+          "<p>Holowatts is the art, animation, live visuals, and tools practice of Joshua Watts. Content on this site — artwork, animations, logos, and text — belongs to Joshua Watts or the clients and collaborators it was made with, and is shown for viewing and purchase only.</p>" +
+          "<h3>Digital products</h3>" +
+          "<ul><li>Art packs, wallpapers, and other downloads are licensed for your <strong>personal use</strong>: your devices, your streams and stages where the product page says so, and your own projects within the licence on that product's page.</li>" +
+          "<li>Don't resell, redistribute, or re-upload the files themselves, and don't claim the artwork as your own.</li>" +
+          "<li>Tools sold or given away through Gumroad come as-is, with the licence stated on their Gumroad page.</li></ul>" +
+          "<h3>Services and bookings</h3>" +
+          "<p>Booking enquiries through this site aren't a confirmed booking until scope, date, and price are agreed in writing. Each job runs on the terms in that agreement. Prices shown on service pages are starting points — the written quote for your job is the real number.</p>" +
+          "<h3>Payments</h3>" +
+          "<p>Payments are processed by Stripe and Gumroad. By checking out you also agree to their terms. Prices are in US dollars unless a checkout page says otherwise.</p>" +
+          "<h3>Fair limits</h3>" +
+          "<p>The site and downloads are provided as-is. To the extent the law allows, liability for any purchase is limited to what you paid for that purchase. If part of these terms can't be enforced, the rest still stands. Oklahoma law governs.</p>" +
+          "<h3>Contact</h3>" +
+          "<p><a href=\"mailto:joshuagwatts@gmail.com\">joshuagwatts@gmail.com</a> · (405) 200-7594</p>");
+      }
+      function legalPayoutsHTML() {
+        return legalPage("Holowatts", "Payouts info",
+          "How money moves when you buy from Holowatts — who processes it, when downloads land, and how refunds travel back.",
+          "<h3>Who processes payments</h3>" +
+          "<p>Card payments for art downloads and services are processed by <strong>Stripe</strong>. Tools are sold through <strong>Gumroad</strong>, which processes those payments itself. Holowatts never sees or stores your full card number — it goes straight to the processor.</p>" +
+          "<h3>When you get your download</h3>" +
+          "<p>Digital products are delivered as soon as your payment is confirmed — normally within moments. If a payment is flagged by the processor for review, delivery follows as soon as it clears. No download? Check spam for the receipt email, then contact Support.</p>" +
+          "<h3>Payouts to Holowatts</h3>" +
+          "<p>Stripe and Gumroad pay sales out to Joshua Watts's bank account on their own standard schedules, after their processing fees. Payout timing, holds on a first sale or a flagged transaction, and minimum thresholds are set by the processor, not by this site — their dashboards and help centres carry the current numbers.</p>" +
+          "<h3>Refunds</h3>" +
+          "<p>Approved refunds (see the Return policy) are issued through the same processor you paid with and return to your original payment method. How many days it takes to appear depends on your bank and the processor, typically a matter of days after it's issued.</p>" +
+          "<h3>Services and invoices</h3>" +
+          "<p>Booked work is invoiced through Stripe where card payment is used, on the terms in your written agreement — deposits, milestones, and due dates are stated there before work begins.</p>");
+      }
+      function legalAccessibilityHTML() {
+        return legalPage("Holowatts", "Accessibility",
+          "This site should work for everybody who lands on it. Here's what's built in, and how to tell me when something isn't working.",
+          "<h3>Built in</h3>" +
+          "<ul><li><strong>Reduced motion</strong> — if your system asks for reduced motion, the animated intro is replaced with a simple tap-to-enter screen.</li>" +
+          "<li><strong>Keyboard and touch</strong> — menus, the questionnaire, shops, and the World are built from real buttons and links you can tab through and tap, with visible states.</li>" +
+          "<li><strong>Contrast and type</strong> — white-on-black text at readable sizes throughout, including the policy pages.</li>" +
+          "<li><strong>Images</strong> — artwork and content images carry descriptions; purely decorative images are marked as decorative.</li>" +
+          "<li><strong>Media control</strong> — embedded YouTube and Vimeo players can be switched off entirely in Cookie settings.</li></ul>" +
+          "<h3>Known limits</h3>" +
+          "<p>The intro's WebGL logo and the live maze are visual pieces; the information they carry — who Holowatts is and what he does — is always available as regular text and images right behind them. Third-party players (YouTube, Vimeo) and checkouts (Stripe, Gumroad) run their own accessibility, which I don't control.</p>" +
+          "<h3>Tell me what's broken</h3>" +
+          "<p>Hit a barrier — a screen reader snag, a video you need described, anything? Email <a href=\"mailto:joshuagwatts@gmail.com\">joshuagwatts@gmail.com</a> or call (405) 200-7594, tell me the page and the problem, and I'll fix it or find you another way to get the same thing.</p>");
+      }
+      function legalSupportHTML() {
+        return legalPage("Holowatts", "Support",
+          "One person reads everything: Joshua. Here's how to reach him and what to include so you get a fast, useful reply.",
+          "<h3>Contact</h3>" +
+          "<p>Email: <a href=\"mailto:joshuagwatts@gmail.com\">joshuagwatts@gmail.com</a><br />Phone: <a href=\"tel:+14052007594\">(405) 200-7594</a></p>" +
+          "<p>Email is fastest for order problems because everything needed is in writing. For a booking, the questionnaire on the home page gets you the quickest useful reply.</p>" +
+          "<h3>For a download problem</h3>" +
+          "<ul><li>The email address you checked out with</li><li>The product name and roughly when you bought it</li><li>What went wrong — no download, broken file, wrong item, double charge</li></ul>" +
+          "<p>That covers almost everything: re-delivery, replacement files, and refunds under the Return policy all start there.</p>" +
+          "<h3>For services and bookings</h3>" +
+          "<p>Already booked? Reply to your existing email thread so the job details stay together. New enquiry? Use the questionnaire on the home page — it asks the right questions for the kind of work you pick.</p>" +
+          "<h3>Accounts</h3>" +
+          "<p>Profiles open at launch on the live site. Until then, everything on this site — browsing, the World, and buying through Stripe and Gumroad — works without an account.</p>");
+      }
+
+      const VIEWS = { home: homeHTML, shop: shopHTML, portfolio: portfolioHTML, specializations: specializationsHTML, learn: learnHTML, world: worldHTML, "legal-privacy": legalPrivacyHTML, "legal-cookies": legalCookiesHTML, "legal-returns": legalReturnsHTML, "legal-terms": legalTermsHTML, "legal-payouts": legalPayoutsHTML, "legal-accessibility": legalAccessibilityHTML, "legal-support": legalSupportHTML };
       const root = document.getElementById("view-root");
 
       function renderNav() {
@@ -3506,9 +3707,29 @@ __ue(() => {
 
       // ---------- global click delegation ----------
       document.addEventListener("click", (e) => {
-        const t = e.target.closest("[data-go],[data-auth],[data-book],[data-spec],[data-shop-cat],[data-pillar],[data-room],[data-screening],[data-art],[data-fav],[data-q-skip],[data-q-remove],[data-provider],[data-avatar],[data-close-auth],[data-close-art],[data-q-service],[data-q-choice],[data-q-secondary],[data-q-budget],[data-q-platform],[data-q-back],[data-q-next],[data-q-send]");
+        const t = e.target.closest("[data-go],[data-auth],[data-book],[data-spec],[data-shop-cat],[data-pillar],[data-room],[data-screening],[data-art],[data-fav],[data-q-skip],[data-q-remove],[data-provider],[data-avatar],[data-close-auth],[data-close-art],[data-cookie-settings],[data-cookie-toggle],[data-close-cookie],[data-cookie-enable],[data-q-service],[data-q-choice],[data-q-secondary],[data-q-budget],[data-q-platform],[data-q-back],[data-q-next],[data-q-send]");
         if (!t) return;
-        if (t.hasAttribute("data-go")) { go(t.getAttribute("data-go")); return; }
+        if (t.hasAttribute("data-go")) { closeCookieSettings(); go(t.getAttribute("data-go")); return; }
+        if (t.hasAttribute("data-close-cookie")) { closeCookieSettings(); return; }
+        if (t.hasAttribute("data-cookie-settings")) { openCookieSettings(); return; }
+        if (t.hasAttribute("data-cookie-toggle")) {
+          const key = t.getAttribute("data-cookie-toggle");
+          if (key === "preferences" || key === "media") {
+            const prefs = getCookiePrefs();
+            prefs[key] = !prefs[key];
+            saveCookiePrefs(prefs);
+            renderCookieSettings();
+            if (view === "world") { const rb = document.getElementById("room-body"); if (rb) rb.innerHTML = worldRoomHTML(); }
+          }
+          return;
+        }
+        if (t.hasAttribute("data-cookie-enable")) {
+          const prefs = getCookiePrefs();
+          prefs.media = true;
+          saveCookiePrefs(prefs);
+          if (view === "world") { const rb = document.getElementById("room-body"); if (rb) { rb.innerHTML = worldRoomHTML(); bindWallScroll(); } }
+          return;
+        }
         if (t.hasAttribute("data-auth")) { document.getElementById("mobile-menu").classList.remove("open"); openAuth(); return; }
         if (t.hasAttribute("data-book")) { bookProduct(t.getAttribute("data-book")); return; }
         if (t.hasAttribute("data-spec")) {
@@ -3629,6 +3850,7 @@ __ue(() => {
       });
       document.getElementById("auth-modal").addEventListener("click", (e) => { if (e.target.id === "auth-modal") closeAuth(); });
       document.getElementById("art-modal").addEventListener("click", (e) => { if (e.target.id === "art-modal") closeArt(); });
+      document.getElementById("cookie-modal").addEventListener("click", (e) => { if (e.target.id === "cookie-modal") closeCookieSettings(); });
 
       render();
     })();
