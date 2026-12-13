@@ -573,9 +573,6 @@
       }
       body.is-static #j-static { display: flex; }
       body.is-static #j-shade, body.is-static #j-wordwrap, body.is-static #j-pill, body.is-static #j-wrap { display: none; }
-      /* Session-landed: no intro overlay, no opening flash on reload/reopen. */
-      body.session-landed #j-shade, body.session-landed #j-wordwrap, body.session-landed #j-pill, body.session-landed #j-static { display: none !important; }
-      body.session-landed #j-wrap { pointer-events: none; }
       #j-static .s-logo { pointer-events: none; width: min(60vw, 50vh); }
       #j-static .s-logo img { width: 100%; height: auto; display: block; }
       #j-static .s-word { pointer-events: none; position: relative; transform: translateY(19vh); padding: 0 1.5rem; }
@@ -724,19 +721,6 @@
       // itself once, about a second in.
       let journeyBooted = false;
       const apiRef = { current: null };
-      // Session memory: once a visitor has entered, a reload/reopen in
-      // the same browser session returns directly to the homepage.
-      const ENTERED_KEY = "holowatts:entered:v1";
-      let sessionEntered = false;
-      try { sessionEntered = !!window.sessionStorage && window.sessionStorage.getItem(ENTERED_KEY) === "1"; } catch (e) { sessionEntered = false; }
-      function markSessionEntered() {
-        try { if (window.sessionStorage) window.sessionStorage.setItem(ENTERED_KEY, "1"); } catch (e) {}
-      }
-      if (sessionEntered) {
-        journeyLanded = true;
-        if (document.body) document.body.classList.add("session-landed");
-      }
-
       function setHintPulse(on) {
         if (!on) return;
         const p1 = document.getElementById("j-pill");
@@ -744,7 +728,7 @@
         if (p1) p1.classList.add("hint-pulse");
         if (p2) p2.classList.add("hint-pulse");
       }
-      function setLanded(b) { journeyLanded = !!b; if (b) markSessionEntered(); }
+      function setLanded(b) { journeyLanded = !!b; }
       function setStaticPhase(p) {
         staticPhase = p;
         const el = document.getElementById("j-static");
@@ -761,12 +745,6 @@
         if (engineCleanup) { try { engineCleanup(); } catch (e) {} engineCleanup = null; }
         document.body.classList.add("is-static");
         document.body.classList.remove("booting");
-        if (sessionEntered) {
-          document.body.classList.add("session-landed");
-          document.body.style.overflow = "";
-          setStaticPhase("gone");
-          return;
-        }
         document.body.style.overflow = "hidden";
         runStaticFx();
       }
@@ -1906,13 +1884,6 @@ const animRafRef = __ur(0);
 const pressRef = __ur(null);
 const heroGesture = __ur({ angle: -0.55, vel: IDLE_SPEED, dragging: false, lastX: 0, lastT: 0 });
 const pointerRef = __ur({ lx: 0, ly: 0.3, strength: 0, sx: 0, sy: 0 });
-if (sessionEntered) {
-  // Start already landed: progress at the end, no intro state to replay.
-  progressRef.current = 1;
-  landedRef.current = true;
-  journeyLanded = true;
-  wasAwayRef.current = false;
-}
 const travel = __uc(() => Math.max(300, window.innerHeight * 0.62), []);
 const cancelAnim = __uc(() => {
   if (animRafRef.current)
@@ -2175,16 +2146,6 @@ __ue(() => {
         stepAcc = 0;
         crawlAcc = 0;
       };
-      if (sessionEntered) {
-        // Session-landed start: fast-forward the sim so the hero emblem
-        // is shown fully formed, maze face already developed — not a
-        // dark emblem regrowing for ~10s.
-        try {
-          sim.step(RD_GROW_SUBSTEPS);
-          sim.colorize();
-          texReady = true;
-        } catch (e) {}
-      }
     }
   }
   const starTex = (() => {
@@ -2271,10 +2232,8 @@ __ue(() => {
   };
   let maxFrac = -1;
   let fbFlowPhase = 0;
-  let texMix = sessionEntered ? 1 : 0;
-  // Session-landed starts skip the draw-in: offset the mount time so
-  // the emblem's trace/face-in are already complete on the first frame.
-  const mountT = performance.now() - (sessionEntered ? 2500 : 0);
+  let texMix = 0;
+  const mountT = performance.now();
   let raf = 0;
   let lastFrame = performance.now();
   let stopped = false;
@@ -2757,24 +2716,8 @@ __ue(() => {
       wordRef.current = document.getElementById("j-word");
       pillRef.current = document.getElementById("j-pill");
 
-      if (sessionEntered) {
-        document.body.classList.add("session-landed");
-        document.body.style.overflow = "";
-        if (wrapRef.current) wrapRef.current.style.pointerEvents = "none";
-        if (shadeRef.current) shadeRef.current.style.opacity = "0";
-        if (wordRef.current) wordRef.current.style.opacity = "0";
-        if (pillRef.current) pillRef.current.style.opacity = "0";
-      }
       if (staticMode) {
-        if (sessionEntered) {
-          staticPhase = "gone";
-          const __sEl = document.getElementById("j-static");
-          if (__sEl) __sEl.style.display = "none";
-          document.body.style.overflow = "";
-          setLanded(true);
-        } else {
-          runStaticFx();
-        }
+        runStaticFx();
         document.body.classList.remove("booting");
       } else {
         // __effects[1] = the GL engine, __effects[2] = the keyboard exit.
