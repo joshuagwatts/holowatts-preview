@@ -357,6 +357,19 @@
         display: flex; min-height: 2.5rem; flex-shrink: 0; align-items: center; gap: 0.5rem;
         border-radius: 999px; border: 1px solid #3f3f3f; padding: 0 1rem; font-size: 0.875rem; font-weight: 600; color: #fff;
       }
+      .prod-card .pc-actions { margin-top: auto; display: flex; flex-direction: column; gap: 0.375rem; padding-top: 1rem; width: 100%; }
+      .pc-buy-full {
+        display: flex; min-height: 3rem; width: 100%; align-items: center; justify-content: center; gap: 0.5rem;
+        border-radius: 999px; background: #fff; padding: 0 1.25rem; font-size: 1rem; font-weight: 700; color: #000; text-decoration: none;
+      }
+      .pc-stripe-note { margin: 0; text-align: center; font-size: 0.75rem; line-height: 1.5; color: var(--dim); }
+      .pc-kofi {
+        display: block; text-align: center; font-size: 0.8125rem; font-weight: 600; line-height: 1.5;
+        color: var(--dim); text-decoration: underline; text-decoration-color: #525252; text-underline-offset: 4px; padding: 0.25rem 0.25rem 0;
+      }
+      .pc-kofi:hover { color: #fff; }
+      .art-buy-note { margin: 0.5rem 0 0; text-align: center; font-size: 0.75rem; line-height: 1.5; color: var(--dim); }
+      .art-kofi { margin-top: 0.25rem; }
       .shop-tabs { display: flex; flex-wrap: wrap; column-gap: 1.5rem; row-gap: 0.25rem; border-bottom: 1px solid var(--border); }
       .shop-tabs button {
         margin-bottom: -1px; min-height: 2.5rem; border-bottom: 2px solid transparent; padding: 0 0.125rem;
@@ -3373,16 +3386,43 @@ __ue(() => {
         String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
       const money = (cents) => (cents == null ? null : "$" + (cents / 100).toFixed(cents % 100 === 0 ? 0 : 2));
 
+      // Second rail for the wallpaper packs: the same packs also live on
+      // Ko-fi, where buyers can pay what they want above each pack's
+      // listed price. Stripe stays the primary, fixed-price checkout.
+      const KOFI_SHOP_URL = "https://ko-fi.com/holowatts21427/shop";
+      const kofiLinkHTML = (cls) =>
+        '<a class="' + (cls || "pc-kofi") + '" href="' + KOFI_SHOP_URL + '" target="_blank" rel="noreferrer">Also on Ko-fi — pay what you want there</a>';
+      const stripeNoteHTML = () =>
+        '<p class="pc-stripe-note">Stripe checkout on the Holowatts store · instant download</p>';
+
       function productCard(p) {
         const img = artUrl(p.imageKey);
         const price = money(p.priceCents) ?? p.priceLabel;
-        let action;
+        let foot;
         if (p.stripeLink) {
-          action = '<a class="pc-buy" href="' + esc(p.stripeLink) + '" target="_blank" rel="noreferrer" aria-label="Buy ' + esc(p.name) + ' with Stripe">' + I.card + " Buy</a>";
+          // Native first: this pack's own Stripe checkout is the primary,
+          // full-width action. Ko-fi sits underneath as the quiet second
+          // rail — Stripe here is fixed price; pay-what-you-want lives
+          // only on the Ko-fi side.
+          const buyLabel = "Buy" + (p.priceCents != null ? " — " + money(p.priceCents) : "");
+          foot =
+            '<div class="pc-actions">' +
+            '<a class="pc-buy-full" href="' + esc(p.stripeLink) + '" target="_blank" rel="noreferrer" aria-label="Buy ' + esc(p.name) + (p.priceCents != null ? " for " + money(p.priceCents) : "") + ' — Stripe checkout">' + I.card + " " + esc(buyLabel) + "</a>" +
+            stripeNoteHTML() +
+            kofiLinkHTML() +
+            "</div>";
         } else if (p.externalLink) {
-          action = '<a class="pc-buy" href="' + esc(p.externalLink) + '" target="_blank" rel="noreferrer" aria-label="Get ' + esc(p.name) + ' on Gumroad">' + I.ext + " " + esc(p.externalLabel || "Get it") + "</a>";
+          foot =
+            '<div class="pc-foot">' +
+            (price ? '<span class="pc-price">' + esc(price) + "</span>" : '<span class="pc-per">Per project</span>') +
+            '<a class="pc-buy" href="' + esc(p.externalLink) + '" target="_blank" rel="noreferrer" aria-label="Get ' + esc(p.name) + ' on Gumroad">' + I.ext + " " + esc(p.externalLabel || "Get it") + "</a>" +
+            "</div>";
         } else {
-          action = '<button type="button" class="pc-book" data-book="' + p.id + '" aria-label="Book ' + esc(p.name) + '">' + I.msg + " Book</button>";
+          foot =
+            '<div class="pc-foot">' +
+            (price ? '<span class="pc-price">' + esc(price) + "</span>" : '<span class="pc-per">Per project</span>') +
+            '<button type="button" class="pc-book" data-book="' + p.id + '" aria-label="Book ' + esc(p.name) + '">' + I.msg + " Book</button>" +
+            "</div>";
         }
         return (
           '<article class="prod-card"><div class="pc-media">' +
@@ -3393,10 +3433,8 @@ __ue(() => {
           "<h3>" + esc(p.name) + "</h3>" +
           '<p class="pc-desc">' + esc(p.description) + "</p>" +
           (p.details ? '<p class="pc-details">' + esc(p.details) + "</p>" : "") +
-          '<div class="pc-foot">' +
-          (price ? '<span class="pc-price">' + esc(price) + "</span>" : '<span class="pc-per">Per project</span>') +
-          action +
-          "</div></div></article>"
+          foot +
+          "</div></article>"
         );
       }
 
@@ -3710,7 +3748,7 @@ __ue(() => {
           : null;
         return (
           '<div class="view"><div><p class="kicker page-kicker">Holowatts</p><h2 class="page-title">Shop</h2>' +
-          '<p class="page-lede">The wallpaper packs are for sale right here — every pack checks out through Stripe, the Holowatts account, no middlemen, instant download. The tools are free or name-a-fair-price on Gumroad. Services are booked per project, priced by the shot.</p></div>' +
+          '<p class="page-lede">The wallpaper packs are for sale right here — buy natively through Stripe, the Holowatts store, at the listed price with instant download. Prefer Ko-fi? Every pack is also on Ko-fi, where you can pay what you want above each pack\'s listed price. The tools are free or name-a-fair-price on Gumroad. Services are booked per project, priced by the shot.</p></div>' +
           '<div class="shop-tabs" role="group" aria-label="Product categories">' +
           categories.map((c) =>
             '<button type="button" data-shop-cat="' + esc(c) + '" aria-pressed="' + (shopCategory === c) + '">' + esc(c) + "</button>"
@@ -3930,7 +3968,7 @@ __ue(() => {
         if (worldRoom === "giftshop") {
           return (
             '<section aria-label="Gift shop"><h3 class="kicker room-title" style="margin-bottom:0.5rem">The Gift Shop</h3>' +
-            '<p style="margin:0 0 1rem;font-size:0.875rem;color:var(--dim);line-height:1.6">Straight from the gallery walls to your phone, your stream, your stage. The packs check out through Stripe — the same account behind every Holowatts sale — and the tools are free or name-a-fair-price on Gumroad.</p>' +
+            '<p style="margin:0 0 1rem;font-size:0.875rem;color:var(--dim);line-height:1.6">Straight from the gallery walls to your phone, your stream, your stage. Every pack buys natively through its own Stripe checkout at the listed price — and every pack is also on Ko-fi, where you can pay what you want above each pack\'s listed price. The tools are free or name-a-fair-price on Gumroad.</p>' +
             '<div class="prod-grid">' + PRODUCTS.map(productCard).join("") + "</div></section>"
           );
         }
@@ -4245,7 +4283,9 @@ __ue(() => {
           '<span class="pos">' + (idx + 1) + " of " + ARTWORKS.length + "</span>" +
           '<button type="button" class="btn-outline sm" data-art-step="1" aria-label="Next piece">Next ' + I.chevR + "</button></div>" +
           (digital
-            ? '<a class="btn-white" href="' + esc(digital.stripeLink) + '" target="_blank" rel="noreferrer" style="justify-content:center;width:100%;margin-top:1rem">Own the Complete Collection — this piece included</a>'
+            ? '<a class="btn-white" href="' + esc(digital.stripeLink) + '" target="_blank" rel="noreferrer" style="justify-content:center;width:100%;margin-top:1rem">Own the Complete Collection — ' + esc(money(digital.priceCents) || "$20") + ' · this piece included</a>' +
+              '<p class="art-buy-note">Stripe checkout on the Holowatts store · instant download</p>' +
+              kofiLinkHTML("pc-kofi art-kofi")
             : "") +
           '<button type="button" class="btn-outline" data-art-giftshop style="justify-content:center;width:100%;margin-top:0.75rem">' + I.store + " Get it in the Gift Shop — packs &amp; prints</button>";
         document.getElementById("art-modal").classList.add("open");
