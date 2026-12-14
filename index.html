@@ -543,10 +543,16 @@
          browser paints the parsed overlay (wordmark + pill) first, and
          ~1s later — once shader compilation and maze setup finish on a
          phone — the canvas starts its own draw-in from zero: the opening
-         visibly "refreshes" once, on its own. The 4s animation is a
-         failsafe so the opening still appears if startup ever stalls. */
-      body.booting #j-wrap, body.booting #j-wordwrap, body.booting #j-pill { visibility: hidden; animation: bootReveal 0s linear 4s forwards; }
+         visibly "refreshes" once, on its own. The 7s animation is a
+         backstop only — long enough that pre-warming the shaders and
+         the maze field during the hold always beats it, so it can
+         only ever fire if startup genuinely stalls. */
+      body.booting #j-wrap, body.booting #j-wordwrap, body.booting #j-pill { visibility: hidden; animation: bootReveal 0s linear 7s forwards; }
       @keyframes bootReveal { to { visibility: visible; } }
+      /* The wordmark rise must not play unseen behind the gate: paused
+         while booting, it starts the moment the gate lifts, so the
+         opening animates exactly once, in view. */
+      body.booting .intro-rise { animation-play-state: paused; }
       #j-shade { position: fixed; inset: 0; z-index: 60; background: #000; pointer-events: none; }
       #j-wordwrap { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; pointer-events: none; }
       #j-word { padding: 0 1.5rem; }
@@ -749,6 +755,10 @@
         runStaticFx();
       }
       function runStaticFx() {
+        // Once only: re-running the static effect would stack duplicate
+        // key handlers and hint timers on top of the first run.
+        if (runStaticFx.ran) return;
+        runStaticFx.ran = true;
         if (__effects[0]) { try { __effects[0](); } catch (e) {} }
       }
       if (staticMode) document.body.classList.add("is-static");
@@ -1950,9 +1960,17 @@ const animateProgress = __uc((to, durMs, ease, onDone) => {
     onDone?.();
     return;
   }
-  const start = performance.now();
+  // Accumulated, delta-clamped time — never raw wall clock. A hidden
+  // tab or a focus gap pauses this tween instead of letting it jump
+  // to its end (or restart) on return.
+  let elapsed = 0;
+  let lastTick = performance.now();
   const step = (now) => {
-    const t = clamp01((now - start) / durMs);
+    const delta = Math.min(Math.max(now - lastTick, 0), 50);
+    lastTick = now;
+    if (!document.hidden)
+      elapsed += delta;
+    const t = clamp01(elapsed / durMs);
     renderProgress(from + (to - from) * ease(t));
     if (t < 1) {
       animRafRef.current = requestAnimationFrame(step);
@@ -2146,6 +2164,17 @@ __ue(() => {
         stepAcc = 0;
         crawlAcc = 0;
       };
+      // Pre-warm during the boot-gate hold: createGpuMaze above already
+      // built the maze field and compiled the sim shaders; one colorize
+      // pass now forces the colour program and the face-texture upload
+      // to complete before the first presented frame, so the reveal
+      // starts with the patterned face already forming — no flat-face
+      // beat after the gate lifts.
+      try {
+        sim.colorize();
+        texReady = true;
+        g.flush();
+      } catch (e) {}
     }
   }
   const starTex = (() => {
@@ -2213,17 +2242,61 @@ __ue(() => {
   g.enable(g.DEPTH_TEST);
   g.clearColor(0, 0, 0, 0);
   let cw = 2, ch = 2, dpr = 1;
-  const resize = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    cw = Math.max(2, Math.round(window.innerWidth * dpr));
-    ch = Math.max(2, Math.round(window.innerHeight * dpr));
+  let fracRebase = false;
+  // Perf-safe DPR cap: phones (coarse pointer / narrow viewport) render
+  // the intro at 1.25x — the maze sim and the echo passes are fill-bound,
+  // and 1.5x on a weak GPU was a steady source of frame drops.
+  const dprCap = () => Math.min(
+    window.devicePixelRatio || 1,
+    (window.innerWidth < 768 || window.matchMedia("(pointer: coarse)").matches) ? 1.25 : 1.5
+  );
+  const applyResize = () => {
+    const nd = dprCap();
+    const nw = Math.max(2, Math.round(window.innerWidth * nd));
+    const nh = Math.max(2, Math.round(window.innerHeight * nd));
+    if (nw === cw && nh === ch && nd === dpr)
+      return;
+    dpr = nd;
+    cw = nw;
+    ch = nh;
     if (canvas.width !== cw || canvas.height !== ch) {
       canvas.width = cw;
       canvas.height = ch;
     }
+    // Re-baseline only the scale clamp. Progress, engine time, the maze
+    // and the draw-in are never touched by a resize.
+    fracRebase = true;
   };
-  resize();
-  window.addEventListener("resize", resize);
+  // Coalesced, jitter-proof resize: mobile browsers fire resize for the
+  // URL bar showing/hiding on scroll. Applying those would clear the
+  // drawing buffer mid-intro (a visible blink/reset) for a few CSS
+  // pixels of height, so height-only changes under 140px with an
+  // unchanged width and DPR are ignored; genuine resizes and
+  // orientation changes (width changes) apply on the next frame.
+  let resizeRaf = 0;
+  let baseW = window.innerWidth, baseH = window.innerHeight, baseDpr = dprCap();
+  const onResize = () => {
+    if (resizeRaf)
+      return;
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      const nd = dprCap();
+      const widthChanged = window.innerWidth !== baseW;
+      const bigHeightChange = Math.abs(window.innerHeight - baseH) >= 140;
+      if (!widthChanged && !bigHeightChange && nd === baseDpr)
+        return;
+      baseW = window.innerWidth;
+      baseH = window.innerHeight;
+      baseDpr = nd;
+      applyResize();
+    });
+  };
+  applyResize();
+  baseW = window.innerWidth;
+  baseH = window.innerHeight;
+  baseDpr = dpr;
+  window.addEventListener("resize", onResize);
+  window.addEventListener("orientationchange", onResize);
   const introScale = () => {
     const targetHpx = 1.187 * Math.min(window.innerWidth * 0.6, window.innerHeight * 0.5);
     const fracH = targetHpx / Math.max(window.innerHeight, 1);
@@ -2233,28 +2306,54 @@ __ue(() => {
   let maxFrac = -1;
   let fbFlowPhase = 0;
   let texMix = 0;
-  const mountT = performance.now();
   let raf = 0;
   let lastFrame = performance.now();
   let stopped = false;
   let bootRevealed = false;
+  // Engine time is accumulated from visible frames only — never read
+  // off the wall clock. A hidden tab, a focus loss, or a long stall
+  // freezes the draw-in, the shader clock and the maze growth exactly
+  // where they were and resumes from there: no jump, no replay.
+  let simT = 0;
+  let drawElapsed = 0;
+  // Adaptive maze budget: an EMA of real frame time steers how many
+  // reaction-diffusion substeps a frame may spend. Under pressure the
+  // cap steps down (48 -> 8) so frames stay smooth; when frames are
+  // cheap it climbs back. Total growth stays ~9-10s either way —
+  // RD_GROW_SUBSTEPS and the per-second rate are unchanged, backlog is
+  // shed instead of spiralling.
+  let emaFrame = 1 / 60;
+  let substepCap = RD_MAX_SUBSTEPS_FRAME;
+  const liftGate = () => {
+    if (bootRevealed)
+      return;
+    bootRevealed = true;
+    document.body.classList.remove("booting");
+  };
+  const onVis = () => {
+    // Re-baseline the frame clock across a hide/show so the first
+    // frame back never sees the hidden interval as elapsed time.
+    lastFrame = performance.now();
+  };
+  document.addEventListener("visibilitychange", onVis);
   const frame = (now) => {
     if (stopped)
       return;
     raf = requestAnimationFrame(frame);
-    const dt = Math.min((now - lastFrame) / 1000, 0.05);
+    const rawDt = Math.max(0, (now - lastFrame) / 1000);
     lastFrame = now;
     if (document.hidden)
       return;
-    if (!bootRevealed) {
-      // First real frame: lift the boot gate in the same task that
-      // draws it, so the opening is revealed already in motion —
-      // exactly once, with no pre-engine paint to flash or reset.
-      bootRevealed = true;
-      document.body.classList.remove("booting");
-    }
+    const dt = Math.min(rawDt, 0.05);
+    simT += dt;
+    drawElapsed += dt;
+    emaFrame = emaFrame * 0.92 + Math.min(rawDt, 0.25) * 0.08;
+    if (emaFrame > 0.021 && substepCap > 8)
+      substepCap -= 2;
+    else if (emaFrame < 0.0145 && substepCap < RD_MAX_SUBSTEPS_FRAME)
+      substepCap += 1;
     const p = progressRef.current;
-    const t = now / 1000;
+    const t = simT;
     const stage = document.getElementById("hero-logo-stage");
     const rect = stage?.getBoundingClientRect();
     const rideU = p;
@@ -2268,7 +2367,12 @@ __ue(() => {
       vhCss = lerp(vh, rect.height, rideU);
     }
     const landed = p >= 1;
+    if (fracRebase) {
+      fracRebase = false;
+      maxFrac = -1;
+    }
     if (landed && (!rect || rect.bottom < -40 || rect.top > vh + 40)) {
+      liftGate();
       // Static-twin fix: the prototype pauses here and keeps its last
       // frame; after a jump scroll or a view change that leaves a frozen
       // emblem floating over the page. Clear once, then pause as before.
@@ -2290,8 +2394,8 @@ __ue(() => {
         stepAcc += dt * RD_SUBSTEPS_PER_SEC * ease;
         let due = Math.floor(stepAcc);
         stepAcc -= due;
-        if (due > RD_MAX_SUBSTEPS_FRAME) {
-          due = RD_MAX_SUBSTEPS_FRAME;
+        if (due > substepCap) {
+          due = substepCap;
           stepAcc = 0;
         }
         if (due > 0)
@@ -2359,7 +2463,7 @@ __ue(() => {
     const model = modelMatrix(angle, tiltX, tiltZ, scale, ty);
     const mvp = mul(proj, mul(view, model));
     const vp = mul(proj, view);
-    const drawT = clamp01((now - mountT) / 1400);
+    const drawT = clamp01(drawElapsed / 1.4);
     const drawn = easeOut(drawT);
     const faceIn = sstep(0.25, 0.95, drawT);
     const head = drawT < 1 ? drawn : t * 0.055 % 1;
@@ -2557,6 +2661,10 @@ __ue(() => {
       g.depthMask(true);
       g.disable(g.BLEND);
     }
+    // The emblem, echoes and glow are drawn: lift the boot gate now,
+    // mid-task, so the first presented frame is the finished opening
+    // frame — the reveal and the draw-in are the same instant.
+    liftGate();
     g.useProgram(ptsProg);
     g.bindBuffer(g.ARRAY_BUFFER, ptsBuf);
     g.enableVertexAttribArray(pSeed);
@@ -2633,7 +2741,12 @@ __ue(() => {
       g.disable(g.BLEND);
     }
   };
-  raf = requestAnimationFrame(frame);
+  // Single frame loop, started with one synchronous warm frame drawn
+  // during the boot-gate hold: shaders and the maze were pre-warmed
+  // above, this frame completes the first full draw, and the loop's
+  // own rAF (scheduled at the top of frame()) is the only one — no
+  // second loop ever starts, so nothing can double-draw or restart.
+  frame(performance.now());
   const onMove = (e) => {
     const ptr = pointerRef.current;
     ptr.sx = e.clientX;
@@ -2684,7 +2797,11 @@ __ue(() => {
     faceImg.onload = null;
     reseedSimRef.current = null;
     cancelAnimationFrame(raf);
-    window.removeEventListener("resize", resize);
+    if (resizeRaf)
+      cancelAnimationFrame(resizeRaf);
+    window.removeEventListener("resize", onResize);
+    window.removeEventListener("orientationchange", onResize);
+    document.removeEventListener("visibilitychange", onVis);
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerdown", onMove);
     window.clearTimeout(hintT);
@@ -2719,7 +2836,14 @@ __ue(() => {
       if (staticMode) {
         runStaticFx();
         document.body.classList.remove("booting");
-      } else {
+      } else if (!window.__journeyDriverRan) {
+        // Driver runs exactly once per page load. Any later re-entry
+        // (a re-render, a data-load pass, a duplicate script eval)
+        // must never re-invoke the engine effect: rebuilding it would
+        // recapture the start time and reseed the maze — the visible
+        // "intro refreshed itself" bug. Only a real reload runs this
+        // again, with fresh state, as intended.
+        window.__journeyDriverRan = true;
         // __effects[1] = the GL engine, __effects[2] = the keyboard exit.
         try { engineCleanup = __effects[1] ? __effects[1]() : null; } catch (e) { engineCleanup = null; }
         try { if (__effects[2]) __effects[2](); } catch (e) {}
